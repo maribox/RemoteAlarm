@@ -20,7 +20,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.compose.viewModel
-import it.bosler.remotealarm.ui.viewmodel.BluetoothViewModel
 import it.bosler.remotealarm.ui.viewmodel.ControlViewModel
 //import it.bosler.remotealarm.ui.viewmodel.ControlViewModelFactory
 import java.util.Scanner

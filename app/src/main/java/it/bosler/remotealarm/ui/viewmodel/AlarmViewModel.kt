@@ -2,14 +2,12 @@ package it.bosler.remotealarm.ui.viewmodel
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import com.juul.kable.State
 import it.bosler.remotealarm.domain.BluetoothManager
 import it.bosler.remotealarm.data.Alarms.Alarm
 import it.bosler.remotealarm.data.Alarms.Schedule
-import it.bosler.remotealarm.domain.BluetoothManager.Companion.reverseLightStateBytes
+import it.bosler.remotealarm.domain.BluetoothManager.reverseLightStateBytes
 import it.bosler.remotealarm.shared.toBytes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,27 +19,9 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.Duration
 
-class AlarmViewModel(
-    //private val dao: AlarmDAO
-    private val bluetoothManager: BluetoothManager
-) : ViewModel() {
+class AlarmViewModel : ViewModel() {
 
-    companion object {
-        fun getFactory(bluetoothManager: BluetoothManager) = object : ViewModelProvider.Factory
-        {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(
-                modelClass: Class<T>,
-                extras: CreationExtras
-            ): T {
-                if (modelClass.isAssignableFrom(AlarmViewModel::class.java)) {
-                    @Suppress("UNCHECKED_CAST")
-                    return AlarmViewModel(bluetoothManager) as T
-                }
-                throw IllegalArgumentException("Unknown ViewModel class")
-            }
-        }
-    }
+    private val bluetoothManager = BluetoothManager
 
     private val _state = MutableStateFlow(AlarmsScreenState())
     val state: StateFlow<AlarmsScreenState> = _state.asStateFlow()
@@ -99,7 +79,7 @@ class AlarmViewModel(
         } else {
             // upload to device
             val alarm = Alarm(schedule = Schedule.SpecificMoment(moment), action = _state.value.alarmAction)
-            if (bluetoothManager.connectionState?.value == State.Connected) {
+            if (bluetoothManager.connectionState?.value is State.Connected) {
                 bluetoothManager.addAlarm(alarm)
                 Log.d("AlarmViewModel", "Alarm added to device")
             }

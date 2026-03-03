@@ -1,9 +1,7 @@
 package it.bosler.remotealarm.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import com.juul.kable.PlatformAdvertisement
 import it.bosler.remotealarm.domain.BluetoothManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,29 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.juul.kable.State
 
-class ControlViewModel(
-    private val bluetoothManager: BluetoothManager
-) : ViewModel() {
+class ControlViewModel : ViewModel() {
+
+    private val bluetoothManager = BluetoothManager
 
     init {
         println("ControlViewModel created")
-    }
-
-    companion object {
-        fun getFactory(bluetoothManager: BluetoothManager) = object : ViewModelProvider.Factory
-        {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(
-                modelClass: Class<T>,
-                extras: CreationExtras
-            ): T {
-                if (modelClass.isAssignableFrom(ControlViewModel::class.java)) {
-                    @Suppress("UNCHECKED_CAST")
-                    return ControlViewModel(bluetoothManager) as T
-                }
-                throw IllegalArgumentException("Unknown ViewModel class")
-            }
-        }
     }
 
     private val _uiState = MutableStateFlow(ControlsScreenState())
@@ -94,7 +75,7 @@ class ControlViewModel(
     }
 
     fun onScanPaneClicked() {
-        if (connectedPeripheralFlow.value != null && !uiState.value.scanPaneExpanded && bluetoothManager.connectionState?.value == State.Connected) {
+        if (connectedPeripheralFlow.value != null && !uiState.value.scanPaneExpanded && bluetoothManager.connectionState?.value is State.Connected) {
             disconnect()
         }
         setScanPane(!uiState.value.scanPaneExpanded)

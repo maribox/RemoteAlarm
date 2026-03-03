@@ -86,7 +86,7 @@ fun ControlScreen(
 ) {
     val bluetooth = Bluetooth.availability.collectAsState(initial = null).value
     val state by viewModel.lightState.collectAsState()
-    var scanPaneExpanded = viewModel.uiState.collectAsState().value.scanPaneExpanded
+    val scanPaneExpanded = viewModel.uiState.collectAsState().value.scanPaneExpanded
 
     LaunchedEffect(Unit) {
         Log.d("ControlScreen", "Tried to connect")
@@ -189,6 +189,7 @@ private fun ScanPane(
 }
 
 
+@OptIn(com.juul.kable.ExperimentalApi::class)
 @Composable
 private fun PermissionGranted(
     viewModel: ControlViewModel,

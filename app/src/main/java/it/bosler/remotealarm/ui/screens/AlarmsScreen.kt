@@ -97,7 +97,7 @@ fun AlarmsScreen(
 @Composable
 @Preview
 private fun AlarmFormPreview() {
-    val viewModel = AlarmViewModel(BluetoothManager())
+    val viewModel = AlarmViewModel()
     viewModel.openNewAlarm()
     var viewModelState by remember { mutableStateOf(viewModel.state.value) }
     AlarmForm(viewModelState, viewModel)

@@ -28,6 +28,9 @@
 #define PWM_FREQUENCY 100  // 1 kHz
 #define PWM_RESOLUTION 8   // 8-bit resolution
 
+#define DEFAULT_CW 0
+#define DEFAULT_WW 128  // 50% warm white
+
 BLECharacteristic* pAddLightProgramCharacteristic;
 BLECharacteristic* pLightProgramsCharacteristic;
 BLECharacteristic* pLightStateCharacteristic;
@@ -575,7 +578,7 @@ void init_characteristics(BLEService *pLightService) {
   pLightProgramsCharacteristic->setCallbacks(new LightProgramsCharacteristicHandler()); // TODO needed?
 
   pLightStateCharacteristic = pLightService->createCharacteristic(lightStateUuid, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR | BLECharacteristic::PROPERTY_NOTIFY);
-  std::uint8_t byteArray[] = {0x00, 0x00};
+  std::uint8_t byteArray[] = {DEFAULT_CW, DEFAULT_WW};
   pLightStateCharacteristic->setValue(byteArray, sizeof(byteArray));
   pLightStateCharacteristic->setCallbacks(new LightStateCharacteristicHandler());
 
@@ -627,6 +630,8 @@ void setup() {
   pLightService->start();
 
   init_advertising();
+
+  setLight(DEFAULT_CW, DEFAULT_WW);
 }
 
 void loop() {

@@ -1,7 +1,6 @@
 package it.bosler.remotealarm.domain
 
 import android.util.Log
-import com.benasher44.uuid.uuidFrom
 import com.juul.kable.*
 import com.juul.kable.logs.Logging.Level.Events
 import com.juul.kable.logs.Logging.Level.Warnings
@@ -17,6 +16,8 @@ import kotlinx.coroutines.flow.*
 import java.time.ZonedDateTime
 import kotlin.math.max
 import kotlin.math.round
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 private const val SCAN_DURATION_MILLIS = 10_000L // 10 seconds
 
@@ -27,7 +28,7 @@ private const val LIGHT_PROGRAMS_CHARACTERISTIC_UUID = "265b9c95-a99d-4477-99dd-
 private const val LIGHT_STATE_CHARACTERISTIC_UUID = "3c95cda9-7bde-471d-9c2b-ac0364befa78"
 private const val TIMESTAMP_CHARACTERISTIC_UUID = "ab110e08-d3bb-4c8c-87a7-51d7076218cf"
 
-class BluetoothManager {
+object BluetoothManager {
     init {
         println("BluetoothManager created")
     }
@@ -80,6 +81,7 @@ class BluetoothManager {
         }
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     fun startScanning(autoConnect: Boolean = false) {
         if (_status.value == ScanStatus.Scanning) return // Scan already in progress.
         _status.value = ScanStatus.Scanning
@@ -92,7 +94,7 @@ class BluetoothManager {
                     .onCompletion { cause -> if (cause == null || cause is CancellationException) _status.value = ScanStatus.Stopped }
                     .collect { advertisement ->
                         advertisement.uuids.forEach {
-                            if (it == uuidFrom(LIGHT_SERVICE_UUID)) {
+                            if (it == Uuid.parse(LIGHT_SERVICE_UUID)) {
                                 // TODO why is this printed so often?
                                 Log.v("BluetoothManager/Advertisements", "Found compatible device ${advertisement.name}")
                                 foundCompatible[advertisement.address] = advertisement
@@ -131,7 +133,7 @@ class BluetoothManager {
     }
 
     fun connect(advertisement: PlatformAdvertisement) {
-        _connectedPeripheral.value = scope.peripheral(advertisement) {
+        _connectedPeripheral.value = Peripheral(advertisement) {
             logging {
                 level = Warnings
             }
@@ -196,22 +198,23 @@ class BluetoothManager {
         _connectedPeripheral.value = null
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     private fun initializeCharacteristics() {
         addLightProgramChar = characteristicOf(
-            service = LIGHT_SERVICE_UUID,
-            characteristic = ADD_LIGHT_PROGRAM_CHARACTERISTIC_UUID,
+            service = Uuid.parse(LIGHT_SERVICE_UUID),
+            characteristic = Uuid.parse(ADD_LIGHT_PROGRAM_CHARACTERISTIC_UUID),
         )
         lightProgramsChar = characteristicOf(
-            service = LIGHT_SERVICE_UUID,
-            characteristic = LIGHT_PROGRAMS_CHARACTERISTIC_UUID,
+            service = Uuid.parse(LIGHT_SERVICE_UUID),
+            characteristic = Uuid.parse(LIGHT_PROGRAMS_CHARACTERISTIC_UUID),
         )
         lightStateChar = characteristicOf(
-            service = LIGHT_SERVICE_UUID,
-            characteristic = LIGHT_STATE_CHARACTERISTIC_UUID,
+            service = Uuid.parse(LIGHT_SERVICE_UUID),
+            characteristic = Uuid.parse(LIGHT_STATE_CHARACTERISTIC_UUID),
         )
         timestampChar = characteristicOf(
-            service = LIGHT_SERVICE_UUID,
-            characteristic = TIMESTAMP_CHARACTERISTIC_UUID,
+            service = Uuid.parse(LIGHT_SERVICE_UUID),
+            characteristic = Uuid.parse(TIMESTAMP_CHARACTERISTIC_UUID),
         )
     }
 
@@ -264,37 +267,34 @@ class BluetoothManager {
         return calculateLightStateBytes(_lightState.value.intensity, _lightState.value.colorTemperatureBalance)
     }
 
-    companion object {
-        fun calculateLightStateBytes(intensity: Double, colorTemperatureBalance: Double): Pair<Byte, Byte> {
-            val cw: Double
-            val ww: Double
-            if (colorTemperatureBalance < 0.5) {
-                cw = intensity
-                ww = colorTemperatureBalance * 2 * intensity
-            } else {
-                cw = (1 - colorTemperatureBalance) * 2 * intensity
-                ww = intensity
-            }
-            val cwByte = round(cw * 255).coerceIn(0.0, 255.0).toInt().toByte()
-            val wwByte = round(ww * 255).coerceIn(0.0, 255.0).toInt().toByte()
-            return cwByte to wwByte
+    fun calculateLightStateBytes(intensity: Double, colorTemperatureBalance: Double): Pair<Byte, Byte> {
+        val cw: Double
+        val ww: Double
+        if (colorTemperatureBalance < 0.5) {
+            cw = intensity
+            ww = colorTemperatureBalance * 2 * intensity
+        } else {
+            cw = (1 - colorTemperatureBalance) * 2 * intensity
+            ww = intensity
+        }
+        val cwByte = round(cw * 255).coerceIn(0.0, 255.0).toInt().toByte()
+        val wwByte = round(ww * 255).coerceIn(0.0, 255.0).toInt().toByte()
+        return cwByte to wwByte
+    }
+
+    fun reverseLightStateBytes(cwByte: Byte, wwByte: Byte): Pair<Double, Double> {
+        val cw = (cwByte.toInt() and 0xFF) / 255.0
+        val ww = (wwByte.toInt() and 0xFF) / 255.0
+
+        val intensity = max(cw, ww)
+
+        val colorTemperatureBalance = if (cw == intensity) {
+            ww / (2 * intensity)
+        } else {
+            1 - (cw / (2 * intensity))
         }
 
-        fun reverseLightStateBytes(cwByte: Byte, wwByte: Byte): Pair<Double, Double> {
-            val cw = (cwByte.toInt() and 0xFF) / 255.0
-            val ww = (wwByte.toInt() and 0xFF) / 255.0
-
-            val intensity = max(cw, ww)
-
-            val colorTemperatureBalance = if (cw == intensity) {
-                ww / (2 * intensity)
-            } else {
-                1 - (cw / (2 * intensity))
-            }
-
-            return intensity to colorTemperatureBalance
-        }
-
+        return intensity to colorTemperatureBalance
     }
 
     suspend fun setIntensity(intensity: Double) {

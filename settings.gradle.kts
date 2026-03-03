@@ -1,9 +1,8 @@
 pluginManagement {
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
         gradlePluginPortal()
-        maven ( url= "https://kotlin.bintray.com/kotlinx" )
     }
 }
 dependencyResolutionManagement {
@@ -11,12 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        gradlePluginPortal()
-        maven ( url= "https://kotlin.bintray.com/kotlinx" )
-
     }
 }
 
 rootProject.name = "RemoteAlarm"
 include(":app")
- 
